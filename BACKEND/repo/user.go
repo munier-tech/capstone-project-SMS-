@@ -1,6 +1,8 @@
 package repo
 
 import (
+	"errors"
+
 	"github.com/munier-tech/capstone-project/models"
 	"gorm.io/gorm"
 )
@@ -35,4 +37,29 @@ func(repo UserRepo) GetUserEmail(email string) (*models.User , error) {
 	}
 
 	return &user , nil
+}
+
+
+func (repo UserRepo) GetAllUsersRepo() (*[]models.User , error ) {
+	var users *[]models.User
+	if err := repo.DB.Find(&users).Error; err != nil {
+		return nil , errors.New("failed to get users")
+	}
+	return users , nil
+}
+
+func (repo UserRepo) GetOneUserRepo(id int)   (*models.User , error ) {
+	var user *models.User
+	if err := repo.DB.Where("id = ?" , id).First(&user).Error; err != nil {
+		return nil , err
+	}
+	return user , nil 
+}
+
+func (repo UserRepo) UpdateUserRepo() (*models.User , error ) {
+	var user *models.User
+	if err := repo.DB.Save(&user).Error; err != nil {
+		return nil , err
+	}
+	return user , nil 
 }

@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/munier-tech/capstone-project/dtos"
@@ -32,6 +34,7 @@ func RegisterUserHandler() *UserHandler {
 
 
 
+
 func (handler UserHandler) CreateUserHandler(c *gin.Context) {
 	var body dtos.CreateUserDto
 
@@ -56,4 +59,41 @@ func (handler UserHandler) CreateUserHandler(c *gin.Context) {
 		"user":    user,
 	})
 
+}
+
+
+func(handler UserHandler) GetAllUsersHandler(c *gin.Context) {
+	users , statusCode , err := handler.userService.GetAllUsers()
+
+	if err != nil {
+		c.JSON(statusCode, gin.H{
+			"message" : "failed to fetch users",
+			"error" : err.Error(),
+		})
+		return 
+	}
+
+	c.JSON(statusCode , gin.H{
+		"message" : "users fetched successfully",
+		"users" : users,
+	})
+}
+
+
+func (handler UserHandler) GetOneUserHandler(c *gin.Context) {
+	idstr := c.Param("id")
+
+	id , err := strconv.Atoi(idstr)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError , gin.H{
+			"isSuccess" : false,
+			"error" : errors.New("invalid user id"),
+		})
+		return
+	}
+
+	user , statusCode , err := handler.userService.GetOneUser(id)
+	if err != nil {
+		return nil , statusCode , 
+	}
 }

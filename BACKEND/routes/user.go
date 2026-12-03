@@ -12,4 +12,5 @@ func RegisterRoutes(r *gin.Engine) {
 	UserGroup := apiGroup.Group("/users")
 
 	UserGroup.POST("create" , userHandler.CreateUserHandler)
+	UserGroup.GET("" , userHandler.GetAllUsersHandler)
 }

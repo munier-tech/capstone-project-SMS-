@@ -65,3 +65,32 @@ func (svc UserService) CreateUser(data dtos.CreateUserDto) ( *models.User , int 
 
 }
 
+
+func(svc UserService) GetAllUsers() (*[]models.User , int , error) {
+	slog.Info("fetching all users..")
+	users , err :=  svc.repo.GetAllUsersRepo();
+	if err != nil {
+	return nil , http.StatusInternalServerError , errors.New(constants.InternalServerError)
+	}
+
+	return users , http.StatusOK , nil
+}
+
+func (svc UserService) GetOneUser(id int) (*models.User , int ,  error ) {
+	user , err := svc.repo.GetOneUserRepo(id)
+	if err != nil {
+		return nil , http.StatusInternalServerError, errors.New(constants.InternalServerError)
+	}
+
+	return user , http.StatusOK , nil
+}
+
+
+
+// func (svc UserService) UpdateUser(id int) (*dtos.UpdateUserDto , int , error) {
+// 	updatedUser , err := svc.repo.get(id)
+
+// 	updatedUser := 
+	
+	
+// }
