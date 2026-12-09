@@ -3,7 +3,7 @@ package routes
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/munier-tech/capstone-project/handlers"
-
+	"github.com/munier-tech/capstone-project/middlewares"
 )
 
 func RegisterRoutes(r *gin.Engine) {
@@ -12,5 +12,8 @@ func RegisterRoutes(r *gin.Engine) {
 	UserGroup := apiGroup.Group("/users")
 
 	UserGroup.POST("create" , userHandler.CreateUserHandler)
-	UserGroup.GET("" , userHandler.GetAllUsersHandler)
+	UserGroup.GET("" , middlewares.Auth() , userHandler.GetAllUsersHandler)
+	UserGroup.GET("/:id" , userHandler.GetOneUserHandler)
+	UserGroup.PUT("/:id" , userHandler.UpdateUserHandler)
+	UserGroup.POST("/login" , userHandler.Login)
 }

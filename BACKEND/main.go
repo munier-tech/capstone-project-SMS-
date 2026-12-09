@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log/slog"
 
 	"github.com/gin-gonic/gin"
@@ -9,10 +10,13 @@ import (
 )
 
 func main() {
+	infra.InitEnv()
 	infra.ConnectDB()
 	r := gin.Default()
 	routes.RegisterRoutes(r)
 
-	slog.Info("✅Server is Listening on port 3000:")
-	r.Run(":3000")
+	config := infra.Configurations
+
+	slog.Info("✅Server is Listening on port 8080:")
+	r.Run(fmt.Sprintf(":%s", config.Port))
 }

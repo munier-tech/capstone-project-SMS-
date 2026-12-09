@@ -56,10 +56,14 @@ func (repo UserRepo) GetOneUserRepo(id int)   (*models.User , error ) {
 	return user , nil 
 }
 
-func (repo UserRepo) UpdateUserRepo() (*models.User , error ) {
-	var user *models.User
+func (repo UserRepo) UpdateUserRepo(user models.User) (*models.User , error ) {
 	if err := repo.DB.Save(&user).Error; err != nil {
 		return nil , err
 	}
-	return user , nil 
+	return &user , nil 
 }
+
+
+
+
+

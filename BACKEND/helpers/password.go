@@ -18,7 +18,10 @@ func HashPassword(password string) (string, error) {
 }
 
 
-func ComparePassword(hashedPassword, password string) bool {
-	err := bcrypt.CompareHashAndPassword([]byte(hashedPassword) , []byte(password));
-	return err == nil 
+func ComparePassword(hashedPassword, password string) error {
+	if err := bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(password)); err != nil{
+		return errors.New("failed to compare passwords")
+	}
+
+	return nil
 }

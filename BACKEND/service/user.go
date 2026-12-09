@@ -5,10 +5,12 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/munier-tech/capstone-project/constants"
 	"github.com/munier-tech/capstone-project/dtos"
 	"github.com/munier-tech/capstone-project/helpers"
+	"github.com/munier-tech/capstone-project/infra"
 	"github.com/munier-tech/capstone-project/models"
 	"github.com/munier-tech/capstone-project/repo"
 )
@@ -19,78 +21,172 @@ type UserService struct {
 
 func RegisterUserService(repo repo.UserRepo) *UserService {
 	return &UserService{
-		repo : repo,
+		repo: repo,
 	}
 }
 
-func (svc UserService) CreateUser(data dtos.CreateUserDto) ( *models.User , int , error ) {
+func (svc UserService) CreateUser(data dtos.CreateUserDto) (*models.User, int, error) {
 	email := strings.ToLower(data.Email)
+	if len(data.Password) < 8 {
+		return nil, http.StatusBadRequest,
+			errors.New("password must be at least 8 characters long")
+	}
 
-	slog.Info("Checking if email is exist")
-	_, err := svc.repo.GetUserEmail(email); 
+	slog.Info("Checking if email exists")
+	_, err := svc.repo.GetUserEmail(email)
 
 	if err == nil {
 		slog.Error("user already exist")
-		return nil, http.StatusConflict , errors.New("user already exist")
+		return nil, http.StatusConflict, errors.New("user already exist")
 	}
 
 	slog.Info("hashing password")
 
-	hashedPassword , err := helpers.HashPassword(data.Password)
+	hashedPassword, err := helpers.HashPassword(data.Password)
 	if err != nil {
 		slog.Error("Failed to generate hashed password")
-		return nil , http.StatusInternalServerError , errors.New(constants.InternalServerError)
+		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
 	}
-
-	
-
 
 	slog.Info("Creating user now..")
 
-	newUser , err := svc.repo.CreateUserRepo(models.User{
+	newUser, err := svc.repo.CreateUserRepo(models.User{
 		Fullname: data.Fullname,
 		Username: data.Username,
-		Email: email,
+		Email:    email,
 		Password: hashedPassword,
 	})
 
 	if err != nil {
-	slog.Error("unable to create user")
-	return nil , http.StatusInternalServerError , errors.New(constants.InternalServerError)
+		slog.Error("unable to create user")
+		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
 	}
-
 
 	slog.Info("User created successfully")
-	return newUser , http.StatusCreated , nil
+	return newUser, http.StatusCreated, nil
 
 }
 
-
-func(svc UserService) GetAllUsers() (*[]models.User , int , error) {
+func (svc UserService) GetAllUsers() (*[]models.User, int, error) {
 	slog.Info("fetching all users..")
-	users , err :=  svc.repo.GetAllUsersRepo();
+	users, err := svc.repo.GetAllUsersRepo()
 	if err != nil {
-	return nil , http.StatusInternalServerError , errors.New(constants.InternalServerError)
+		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
 	}
 
-	return users , http.StatusOK , nil
+	return users, http.StatusOK, nil
 }
 
-func (svc UserService) GetOneUser(id int) (*models.User , int ,  error ) {
-	user , err := svc.repo.GetOneUserRepo(id)
+func (svc UserService) GetOneUser(id int) (*models.User, int, error) {
+	user, err := svc.repo.GetOneUserRepo(id)
 	if err != nil {
-		return nil , http.StatusInternalServerError, errors.New(constants.InternalServerError)
+		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
 	}
 
-	return user , http.StatusOK , nil
+	return user, http.StatusOK, nil
 }
 
+func (svc UserService) UpdateUser(id int, data dtos.UpdateUserDto) (*models.User, int, error) {
 
+	updatedUser, err := svc.repo.GetOneUserRepo(id)
 
-// func (svc UserService) UpdateUser(id int) (*dtos.UpdateUserDto , int , error) {
-// 	updatedUser , err := svc.repo.get(id)
+	if err != nil {
+		return nil, http.StatusInternalServerError,
+			errors.New(constants.InternalServerError)
+	}
 
-// 	updatedUser := 
-	
-	
-// }
+	if updatedUser == nil {
+		return nil, http.StatusNotFound,
+			errors.New("user not found")
+	}
+
+	email := strings.ToLower(strings.TrimSpace(data.Email))
+
+	updatedUser.Username = data.Username
+	updatedUser.Email = email
+	updatedUser.Fullname = data.Fullname
+
+	// Only update password if a new password is provided
+	if data.Password != "" {
+
+		if len(data.Password) < 8 {
+			return nil, http.StatusBadRequest,
+				errors.New("password must be at least 8 characters long")
+		}
+
+		slog.Info("hashing password...")
+
+		hashedPassword, err := helpers.HashPassword(data.Password)
+
+		if err != nil {
+			return nil, http.StatusInternalServerError,
+				errors.New(constants.InternalServerError)
+		}
+
+		updatedUser.Password = hashedPassword
+	}
+
+	user, err := svc.repo.UpdateUserRepo(*updatedUser)
+
+	if err != nil {
+		return nil, http.StatusInternalServerError,
+			errors.New(constants.InternalServerError)
+	}
+
+	return user, http.StatusOK, nil
+}
+
+func (svc UserService) Login(request dtos.LoginRequest) (response *dtos.LoginResponse, statusCode int, err error) {
+	email := strings.ToLower(request.Email)
+
+	user, err := svc.repo.GetUserEmail(email)
+	if err != nil {
+		slog.Error("user email not found")
+		response = nil
+		statusCode = http.StatusUnauthorized
+		err = errors.New(constants.CredentialsError)
+
+		return
+	}
+
+	err = helpers.ComparePassword(user.Password, request.Password)
+
+	if err != nil {
+		response = nil
+		statusCode = http.StatusUnauthorized
+		err = errors.New(constants.CredentialsError)
+
+		return
+	}
+
+	accessTokenExpTime := time.Now().Add(time.Minute * 15).Unix()
+	refreshTokenExpTime := time.Now().Add(time.Hour * 24 * 3).Unix()
+	AccessSecret := infra.Configurations.Access_token
+	refreshSecret := infra.Configurations.Refresh_token
+
+	accessToken, err := helpers.GenerateTokens(int(user.ID), user.Email, AccessSecret, accessTokenExpTime)
+	if err != nil {
+		response = nil
+		statusCode = http.StatusInternalServerError
+		err = errors.New(constants.InternalServerError)
+		return
+	}
+	refreshToken, err := helpers.GenerateTokens(int(user.ID), user.Email, refreshSecret, refreshTokenExpTime)
+
+	if err != nil {
+		response = nil
+		statusCode = http.StatusInternalServerError
+		err = errors.New(constants.InternalServerError)
+		return
+	}
+
+	response = &dtos.LoginResponse{
+		User:         *user,
+		AccessToken:  *accessToken,
+		RefreshToken: *refreshToken,
+	}
+	statusCode = http.StatusOK
+	err = nil
+
+	return
+}
