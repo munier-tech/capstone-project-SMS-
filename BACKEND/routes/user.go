@@ -7,13 +7,20 @@ import (
 )
 
 func RegisterRoutes(r *gin.Engine) {
-	userHandler := handlers.RegisterUserHandler() 
+	// REGISTERE HANDLERS
+	userHandler := handlers.RegisterUserHandler()
+	// USER GROUPS 
 	apiGroup := r.Group("/api")
 	UserGroup := apiGroup.Group("/users")
 
+	// CREATE API
 	UserGroup.POST("create" , userHandler.CreateUserHandler)
+	// READ API
 	UserGroup.GET("" , middlewares.Auth() , userHandler.GetAllUsersHandler)
 	UserGroup.GET("/:id" , userHandler.GetOneUserHandler)
-	UserGroup.PUT("/:id" , userHandler.UpdateUserHandler)
+	// LOGIN API
+	UserGroup.GET("/whoami" , middlewares.Auth() , userHandler.WhoAmIHandler)
 	UserGroup.POST("/login" , userHandler.Login)
+	// UPDATE API
+	UserGroup.PUT("/:id" , userHandler.UpdateUserHandler)
 }

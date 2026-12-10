@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -10,20 +11,20 @@ import (
 )
 
 type Claims struct {
-	claims string
-	jwt.Claims
+	ID   int   `json:"id"`
+	jwt.RegisteredClaims
 }
 
 func Auth() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		config := infra.Configurations
-		jwtSecret := config.Access_token
-		authHeader := c.GetHeader("authorization")
 
+	config := infra.Configurations
+	jwtSecret := config.Access_token
+	return func(c *gin.Context) {
+		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"isSuccess": false,
-				"message":   "authHeader not found : UNAUTHORIZED",
+				"message":   "authHeader not found",
 			})
 			return
 		}
@@ -31,16 +32,16 @@ func Auth() gin.HandlerFunc {
 		if !strings.HasPrefix(authHeader, "Bearer ") {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"isSuccess": false,
-				"message":   "invalid authHeader : UNAUTHORIZED",
+				"message":   "invalid authorization header",
 			})
 			return
 		}
 
 		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
 
-		claims := Claims{}
+		claims := &Claims{}
 
-		token , err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (interface{}, error) {
+		token, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (interface{}, error) {
 			if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 				return nil, jwt.ErrSignatureInvalid
 			}
@@ -48,12 +49,22 @@ func Auth() gin.HandlerFunc {
 		})
 
 		if err != nil || !token.Valid {
-			c.AbortWithStatusJSON(http.StatusUnauthorized , gin.H{
-				"isSuccess" : false,
-				"message" : "invalid or expired accessToken",
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"isSuccess": false,
+				"message":   "invalid or expired accesstoken",
 			})
 			return
 		}
+
+		Email := claims.Subject
+		
+
+		c.Set("id", claims.ID)
+		c.Set("email", Email)
+
+		fmt.Println("AUTH SUCCESS")
+		fmt.Println("Authenticated User", Email)
+		fmt.Printf("Authenticated User ID Type: %T\n", claims.ID)
 
 		c.Next()
 

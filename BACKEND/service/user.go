@@ -190,3 +190,15 @@ func (svc UserService) Login(request dtos.LoginRequest) (response *dtos.LoginRes
 
 	return
 }
+
+
+func (svc UserService) WhoAmI(id int) (*models.User, error) {
+
+    user, err := svc.repo.GetOneUserRepo(id)
+
+    if err != nil {
+        return nil, err
+    }
+
+    return user, nil
+}

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -33,10 +34,7 @@ func RegisterUserHandler() *UserHandler {
 	}
 }
 
-
-
-
-func (handler UserHandler) CreateUserHandler(c *gin.Context) {
+func (h UserHandler) CreateUserHandler(c *gin.Context) {
 	var body dtos.CreateUserDto
 
 	if err := c.ShouldBindJSON(&body); err != nil {
@@ -47,7 +45,7 @@ func (handler UserHandler) CreateUserHandler(c *gin.Context) {
 		return
 	}
 
-	user, statusCode, err := handler.userService.CreateUser(body)
+	user, statusCode, err := h.userService.CreateUser(body)
 	if err != nil {
 		c.JSON(statusCode, gin.H{
 			"error": err.Error(),
@@ -62,117 +60,168 @@ func (handler UserHandler) CreateUserHandler(c *gin.Context) {
 
 }
 
-
-func(handler UserHandler) GetAllUsersHandler(c *gin.Context) {
-	users , statusCode , err := handler.userService.GetAllUsers()
+func (h UserHandler) GetAllUsersHandler(c *gin.Context) {
+	users, statusCode, err := h.userService.GetAllUsers()
 
 	if err != nil {
 		c.JSON(statusCode, gin.H{
-			"message" : "failed to fetch users",
-			"error" : err.Error(),
-		})
-		return 
-	}
-
-	c.JSON(statusCode , gin.H{
-		"message" : "users fetched successfully",
-		"users" : users,
-	})
-}
-
-
-func (handler UserHandler) GetOneUserHandler(c *gin.Context) {
-	idstr := c.Param("id")
-
-	id , err := strconv.Atoi(idstr)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError , gin.H{
-			"isSuccess" : false,
-			"error" : errors.New("invalid user id"),
-		})
-		return
-	}
-
-	user , statusCode , err := handler.userService.GetOneUser(id)
-	if err != nil {
-		 c.JSON(statusCode, gin.H{
-			"message" : errors.New(constants.InternalServerError),
-		}) 
-	}
-
-	c.JSON(statusCode , gin.H{
-		"isSuccess" : true,
-		"message" : "user fetched succefully",
-		"user" : user,
-	})
-}
-
-
-
-func (handler UserHandler) UpdateUserHandler(c *gin.Context) {
-	idStr := c.Param("id")
-	var body dtos.UpdateUserDto
-
-	id , err := strconv.Atoi(idStr)
-
-	if err != nil {
-		c.JSON(http.StatusBadRequest , gin.H{
-			"isSuccess" : false,
-			"message" : "invalid user id",
-		})
-		return 
-	}
-
-	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"isSucess" : false,
-			"message" : "invalid user data",
-		})
-		return
-	}
-
-	user , statusCode , err := handler.userService.UpdateUser(id , body)
-
-	if err != nil {
-		c.JSON(statusCode , gin.H{
-			"isSuccess" : false,
-			"massage" : err.Error(),
+			"message": "failed to fetch users",
+			"error":   err.Error(),
 		})
 		return
 	}
 
 	c.JSON(statusCode, gin.H{
-		"isSuccess" : true,
-		"message" : "user updated successfully",
-		"user" : user,
+		"message": "users fetched successfully",
+		"users":   users,
 	})
 }
 
+func (h UserHandler) GetOneUserHandler(c *gin.Context) {
+	idstr := c.Param("id")
 
+	id, err := strconv.Atoi(idstr)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"isSuccess": false,
+			"error":     errors.New("invalid user id"),
+		})
+		return
+	}
 
-func (handler UserHandler) Login(c *gin.Context) {
+	user, statusCode, err := h.userService.GetOneUser(id)
+	if err != nil {
+		c.JSON(statusCode, gin.H{
+			"message": errors.New(constants.InternalServerError),
+		})
+	}
+
+	c.JSON(statusCode, gin.H{
+		"isSuccess": true,
+		"message":   "user fetched succefully",
+		"user":      user,
+	})
+}
+
+func (h UserHandler) UpdateUserHandler(c *gin.Context) {
+	idStr := c.Param("id")
+	var body dtos.UpdateUserDto
+
+	id, err := strconv.Atoi(idStr)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"isSuccess": false,
+			"message":   "invalid user id",
+		})
+		return
+	}
+
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"isSucess": false,
+			"message":  "invalid user data",
+		})
+		return
+	}
+
+	user, statusCode, err := h.userService.UpdateUser(id, body)
+
+	if err != nil {
+		c.JSON(statusCode, gin.H{
+			"isSuccess": false,
+			"massage":   err.Error(),
+		})
+		return
+	}
+
+	c.JSON(statusCode, gin.H{
+		"isSuccess": true,
+		"message":   "user updated successfully",
+		"user":      user,
+	})
+}
+
+func (h UserHandler) Login(c *gin.Context) {
 	var request dtos.LoginRequest
 
 	if err := c.ShouldBindJSON(&request); err != nil {
-		c.JSON(http.StatusBadRequest , gin.H{
-			"is_success" : false,
-			"error" : err.Error(), 
+		c.JSON(http.StatusBadRequest, gin.H{
+			"is_success": false,
+			"error":      err.Error(),
 		})
 		return
 	}
-	response , statusCode , err := handler.userService.Login(request)
+	response, statusCode, err := h.userService.Login(request)
 
 	if err != nil {
-		c.JSON(statusCode , gin.H{
-			"is_success" : false,
-			"message" : "failed to login",
-			"error" : err.Error(),
+		c.JSON(statusCode, gin.H{
+			"is_success": false,
+			"message":    "failed to login",
+			"error":      err.Error(),
 		})
 		return
 	}
 
-	c.JSON(http.StatusOK , gin.H{
-		"is_success" : true,
-		"Login" : response,
+	c.JSON(http.StatusOK, gin.H{
+		"is_success": true,
+		"Login":      response,
+	})
+}
+
+func (h UserHandler) WhoAmIHandler(c *gin.Context) {
+
+	userID, exists := c.Get("id")
+	userEmail := c.MustGet("email")
+
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"isSuccess": false,
+			"message":   "User not authenticated",
+		})
+		return
+	}
+
+	fmt.Println("USER ID INFO")
+	fmt.Println("------------------")
+	fmt.Printf("USER ID EXISTS: %v\n", exists)
+	fmt.Printf("USER ID VALUE: %v\n", userID)
+	fmt.Printf("USER ID TYPE: %T\n", userID)
+	
+	fmt.Println("USER EMAIL INFO")
+	fmt.Println("------------------")
+	fmt.Printf("USER EMAIL TYPE: %T\n", userEmail)
+	fmt.Printf("USER EMAIL VALUE: %v\n", userEmail)
+
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"message": "User ID not found",
+		})
+		return
+	}
+
+	id, ok := userID.(int)
+
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"isSuccess": false,
+			"message":   "Invalid user ID",
+		})
+		return
+	}
+
+	user, err := h.userService.WhoAmI(id)
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"isSuccess": false,
+			"error":     err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"isSuccess": true,
+		"user":      user,
 	})
 }
