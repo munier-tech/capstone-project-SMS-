@@ -135,6 +135,29 @@ func (svc UserService) UpdateUser(id int, data dtos.UpdateUserDto) (*models.User
 
 	return user, http.StatusOK, nil
 }
+func (svc UserService) DeleteUser(id int) (int, error) {
+
+	DeleteUser, err := svc.repo.GetOneUserRepo(id)
+
+	if DeleteUser == nil {
+		return http.StatusBadRequest,
+			errors.New("User not found")
+	}
+
+	if err != nil {
+		return http.StatusInternalServerError,
+			errors.New(constants.DeleteInternalServerError)
+	}
+
+	err = svc.repo.DeleteUserRepo(*DeleteUser)
+
+	if err != nil {
+		return http.StatusInternalServerError,
+			errors.New(constants.DeleteInternalServerError)
+	}
+
+	return http.StatusOK, nil
+}
 
 func (svc UserService) Login(request dtos.LoginRequest) (response *dtos.LoginResponse, statusCode int, err error) {
 	email := strings.ToLower(request.Email)
@@ -191,14 +214,49 @@ func (svc UserService) Login(request dtos.LoginRequest) (response *dtos.LoginRes
 	return
 }
 
-
 func (svc UserService) WhoAmI(id int) (*models.User, error) {
 
-    user, err := svc.repo.GetOneUserRepo(id)
+	user, err := svc.repo.GetOneUserRepo(id)
 
-    if err != nil {
-        return nil, err
-    }
+	if err != nil {
+		return nil, err
+	}
 
-    return user, nil
+	return user, nil
+}
+
+func (svc UserService) RefreshToken(email string) (*dtos.LoginResponse, int, error) {
+	user, err := svc.repo.GetUserEmail(email)
+
+	slog.Info("Fetching user email for refresh token..")
+	if err != nil {
+		slog.Error("failed to get user email",
+			"email", email,
+			"error", err)
+		return nil, http.StatusUnauthorized,
+			errors.New("unauthorized failed to get user email")
+	}
+
+	configAccess := infra.Configurations.Access_token
+	configRefresh := infra.Configurations.Refresh_token
+	accessExpDate := time.Now().Add(time.Minute * 15).Unix()
+	refreshExpDate := time.Now().Add(time.Hour * 24 * 3).Unix()
+
+	accessToken, err := helpers.GenerateTokens(int(user.ID), user.Email, configAccess, accessExpDate)
+
+	if err != nil {
+		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
+	}
+
+	refreshToken, err := helpers.GenerateTokens(int(user.ID), user.Email, configRefresh, refreshExpDate)
+
+	if err != nil {
+		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
+	}
+
+	return &dtos.LoginResponse{
+		User:         *user,
+		AccessToken:  *accessToken,
+		RefreshToken: *refreshToken,
+	}, http.StatusOK, nil
 }

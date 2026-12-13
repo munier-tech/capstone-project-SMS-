@@ -14,17 +14,12 @@ import (
 	"github.com/munier-tech/capstone-project/service"
 )
 
-// import "github.com/munier-tech/capstone-project/service"
 
 type UserHandler struct {
 	userService *service.UserService
 }
 
-// func RegisterUserHandler(userSerice service.UserService) *UserHandler {
-// 	return &UserHandler{
-// 		userService: userSerice,
-// 	}
-// }
+
 
 func RegisterUserHandler() *UserHandler {
 	repo := repo.RegisterUserRepo(infra.DB)
@@ -142,6 +137,37 @@ func (h UserHandler) UpdateUserHandler(c *gin.Context) {
 	})
 }
 
+
+func (h UserHandler) DeleteUserHandler(c *gin.Context) {
+	idStr := c.Param("id")
+
+
+	 id , err := strconv.Atoi(idStr)
+
+	 if err != nil {
+		c.JSON(http.StatusBadRequest , gin.H{
+			"isSuccess" : false,
+			"message" : "invalid user id",
+		})
+		return
+	 }
+
+	 statusCode , err := h.userService.DeleteUser(id)
+
+	 if err != nil {
+		c.JSON(statusCode , gin.H{
+			"isSuccess" : false,
+			"message" : err.Error(),
+		})
+		return
+	 }
+
+	 c.JSON(statusCode, gin.H{
+		"isSuccess" : true,
+		"Data" : "user deleted successfully",
+	 })
+}
+
 func (h UserHandler) Login(c *gin.Context) {
 	var request dtos.LoginRequest
 
@@ -223,5 +249,34 @@ func (h UserHandler) WhoAmIHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"isSuccess": true,
 		"user":      user,
+	})
+}
+
+
+func (h UserHandler) RefreshTokenHandler(c *gin.Context) {
+	email := c.GetString("email")
+
+	  if email == "" {
+        c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+            "isSuccess": false,
+            "error":     "Email not found in authentication context",
+        })
+        return
+    }
+	
+	response , statusCode , err := h.userService.RefreshToken(email)
+
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"isSuccess" : false,
+			"error" : err.Error(),
+		})
+		return
+	}
+
+	c.JSON(statusCode , gin.H{
+		"isSuccess" : true,
+		"message" : "refreshToken generated successfully",
+		"response" : response,
 	})
 }

@@ -1,7 +1,9 @@
 package middlewares
 
 import (
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -11,7 +13,7 @@ import (
 )
 
 type Claims struct {
-	ID   int   `json:"id"`
+	ID int `json:"id"`
 	jwt.RegisteredClaims
 }
 
@@ -57,7 +59,6 @@ func Auth() gin.HandlerFunc {
 		}
 
 		Email := claims.Subject
-		
 
 		c.Set("id", claims.ID)
 		c.Set("email", Email)
@@ -68,5 +69,64 @@ func Auth() gin.HandlerFunc {
 
 		c.Next()
 
+	}
+}
+
+func RefreshTokenAuth() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		slog.Info("REFRESH TOKEN MIDDLEWARE EXECUTED")
+		config := infra.Configurations
+		jwtSecret := config.Refresh_token
+		authHeader := c.GetHeader("Authorization")
+
+		if authHeader == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"isSuccess": false,
+				"error":     "Authorization header not found",
+			})
+			return
+		}
+
+		if !strings.HasPrefix(authHeader, "Bearer ") {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"isSuccess": false,
+				"error":     errors.New("invalid authHeader"),
+			})
+			return
+		}
+
+		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
+
+		claims := &Claims{}
+
+		token, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (interface{}, error) {
+			_, ok := t.Method.(*jwt.SigningMethodHMAC)
+
+			if !ok {
+				return nil, jwt.ErrSignatureInvalid
+			}
+			return []byte(jwtSecret), nil
+		})
+
+		if err != nil || !token.Valid {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"isSuccess": false,
+				"error":     "invalid refresh token",
+			})
+			return
+		}
+
+		email := claims.Subject
+
+		if email == "" {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"isSuccess": false,
+				"error":     "email not found in refresh token",
+			})
+			return
+		}
+
+		c.Set("email", email)
+		c.Next()
 	}
 }

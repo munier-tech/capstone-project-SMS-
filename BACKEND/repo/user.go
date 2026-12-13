@@ -63,6 +63,13 @@ func (repo UserRepo) UpdateUserRepo(user models.User) (*models.User , error ) {
 	return &user , nil 
 }
 
+func (repo UserRepo) DeleteUserRepo(user models.User) ( error ) {
+	if err := repo.DB.Delete(&user).Error; err != nil {
+		return err
+	}
+	return  nil 
+}
+
 
 
 
