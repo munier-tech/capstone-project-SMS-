@@ -54,6 +54,7 @@ func (svc UserService) CreateUser(data dtos.CreateUserDto) (*models.User, int, e
 		Fullname: data.Fullname,
 		Username: data.Username,
 		Email:    email,
+		Role :  data.Role,
 		Password: hashedPassword,
 	})
 
@@ -187,14 +188,14 @@ func (svc UserService) Login(request dtos.LoginRequest) (response *dtos.LoginRes
 	AccessSecret := infra.Configurations.Access_token
 	refreshSecret := infra.Configurations.Refresh_token
 
-	accessToken, err := helpers.GenerateTokens(int(user.ID), user.Email, AccessSecret, accessTokenExpTime)
+	accessToken, err := helpers.GenerateTokens(int(user.ID), user.Email, AccessSecret, accessTokenExpTime , user.Role)
 	if err != nil {
 		response = nil
 		statusCode = http.StatusInternalServerError
 		err = errors.New(constants.InternalServerError)
 		return
 	}
-	refreshToken, err := helpers.GenerateTokens(int(user.ID), user.Email, refreshSecret, refreshTokenExpTime)
+	refreshToken, err := helpers.GenerateTokens(int(user.ID), user.Email, refreshSecret, refreshTokenExpTime , user.Role)
 
 	if err != nil {
 		response = nil
@@ -210,6 +211,15 @@ func (svc UserService) Login(request dtos.LoginRequest) (response *dtos.LoginRes
 	}
 	statusCode = http.StatusOK
 	err = nil
+
+	err = svc.repo.UpdateLastLoginIn(int(user.ID))
+
+	if err != nil {
+		response = nil
+		statusCode = http.StatusInternalServerError
+		err = errors.New(constants.InternalServerError)
+		return
+	}
 
 	return
 }
@@ -242,13 +252,19 @@ func (svc UserService) RefreshToken(email string) (*dtos.LoginResponse, int, err
 	accessExpDate := time.Now().Add(time.Minute * 15).Unix()
 	refreshExpDate := time.Now().Add(time.Hour * 24 * 3).Unix()
 
-	accessToken, err := helpers.GenerateTokens(int(user.ID), user.Email, configAccess, accessExpDate)
+	accessToken, err := helpers.GenerateTokens(int(user.ID), user.Email, configAccess, accessExpDate , user.Role)
 
 	if err != nil {
 		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
 	}
 
-	refreshToken, err := helpers.GenerateTokens(int(user.ID), user.Email, configRefresh, refreshExpDate)
+	refreshToken, err := helpers.GenerateTokens(int(user.ID), user.Email, configRefresh, refreshExpDate , user.Role)
+
+	if err != nil {
+		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
+	}
+
+	err = svc.repo.UpdateLastLoginIn(int(user.ID))
 
 	if err != nil {
 		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)

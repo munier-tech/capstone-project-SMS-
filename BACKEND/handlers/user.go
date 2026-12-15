@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -256,14 +257,15 @@ func (h UserHandler) WhoAmIHandler(c *gin.Context) {
 func (h UserHandler) RefreshTokenHandler(c *gin.Context) {
 	email := c.GetString("email")
 
-	  if email == "" {
-        c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-            "isSuccess": false,
-            "error":     "Email not found in authentication context",
-        })
-        return
-    }
-	
+	slog.Info("Fetching user email for refresh token..")
+	if email == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"isSuccess": false,
+			"error":     errors.New("email not found"),
+		})
+		return
+	}
+
 	response , statusCode , err := h.userService.RefreshToken(email)
 
 	if err != nil {

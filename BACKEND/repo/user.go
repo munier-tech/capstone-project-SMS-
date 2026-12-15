@@ -2,6 +2,7 @@ package repo
 
 import (
 	"errors"
+	"time"
 
 	"github.com/munier-tech/capstone-project/models"
 	"gorm.io/gorm"
@@ -72,5 +73,10 @@ func (repo UserRepo) DeleteUserRepo(user models.User) ( error ) {
 
 
 
-
-
+func (repo UserRepo) UpdateLastLoginIn(userId int) error {
+	err := repo.DB.Model(&models.User{}).Where("id = ?" , userId).Update("lastLogin" ,time.Now()).Error 
+	if err != nil {
+		return err
+	}
+	return nil
+} 

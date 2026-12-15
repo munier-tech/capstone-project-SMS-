@@ -1,7 +1,6 @@
 package middlewares
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -13,7 +12,8 @@ import (
 )
 
 type Claims struct {
-	ID int `json:"id"`
+	ID   int    `json:"id"`
+	Role string `json:"role"`
 	jwt.RegisteredClaims
 }
 
@@ -59,8 +59,11 @@ func Auth() gin.HandlerFunc {
 		}
 
 		Email := claims.Subject
+		role := claims.Role
 
 		c.Set("id", claims.ID)
+		c.Set("role", role)
+
 		c.Set("email", Email)
 
 		fmt.Println("AUTH SUCCESS")
@@ -80,17 +83,17 @@ func RefreshTokenAuth() gin.HandlerFunc {
 		authHeader := c.GetHeader("Authorization")
 
 		if authHeader == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"isSuccess": false,
-				"error":     "Authorization header not found",
+				"error":     "authHeader not found",
 			})
 			return
 		}
 
 		if !strings.HasPrefix(authHeader, "Bearer ") {
-			c.JSON(http.StatusUnauthorized, gin.H{
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"isSuccess": false,
-				"error":     errors.New("invalid authHeader"),
+				"error":     "invalid authHeader",
 			})
 			return
 		}
@@ -109,7 +112,7 @@ func RefreshTokenAuth() gin.HandlerFunc {
 		})
 
 		if err != nil || !token.Valid {
-			c.JSON(http.StatusUnauthorized, gin.H{
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 				"isSuccess": false,
 				"error":     "invalid refresh token",
 			})
@@ -117,6 +120,7 @@ func RefreshTokenAuth() gin.HandlerFunc {
 		}
 
 		email := claims.Subject
+		role := claims.Role
 
 		if email == "" {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
@@ -127,6 +131,7 @@ func RefreshTokenAuth() gin.HandlerFunc {
 		}
 
 		c.Set("email", email)
+		c.Set("role", role)
 		c.Next()
 	}
 }

@@ -23,7 +23,16 @@ func ConnectDB() {
 
 	fmt.Println("✅DATABASE CONNECTION SUCCESS")
 
-	db.AutoMigrate(models.User{})
+    err = db.AutoMigrate(
+        &models.User{},
+        &models.Teachers{},
+        &models.Class{},
+    )
+
+    if err != nil {
+        log.Fatalf("DATABASE MIGRATION FAILED: %v", err)
+    }
+
 
 	DB = db
 }
