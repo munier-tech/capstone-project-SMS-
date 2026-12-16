@@ -12,7 +12,7 @@ const (
 )
 
 type User struct {
-    ID        uint      `gorm:"primaryKey" json:"id"`
+    ID        uint      `gorm:"primaryKey;autoIncrement" json:"id"`
     Fullname  string    `json:"fullname"`
     Username  string    `json:"username"`
     Email     string    `json:"email"`

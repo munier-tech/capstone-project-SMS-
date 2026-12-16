@@ -3,7 +3,8 @@ package constants
 
 
 var (
-	InternalServerError = "Failed to perform task please contact support "
+	InternalServerError = "internal server error please contact support "
 	DeleteInternalServerError = "Failed to Delete user please contact support "
 	CredentialsError = "invalid credentials"
+	NotFoundError = "notFound"
 )

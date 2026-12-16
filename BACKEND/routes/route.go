@@ -10,6 +10,8 @@ func RegisterRoutes(r *gin.Engine) {
 	// REGISTERE HANDLERS
 	userHandler := handlers.RegisterUserHandler()
 	ClassHandler := handlers.RegisterClassHandler()
+	TeacherHandler := handlers.RegisterTeacherHandler()
+	FamilyHandler := handlers.NewFamilyHandler()
 	// USER GROUPS
 	apiGroup := r.Group("/api")
 	UserGroup := apiGroup.Group("/users")
@@ -34,7 +36,25 @@ func RegisterRoutes(r *gin.Engine) {
 
 	ClassGroup := apiGroup.Group("/classes")
 	{
-		ClassGroup.POST("/register" , middlewares.Auth(), ClassHandler.CreateClassHandler)
+		ClassGroup.POST("/register" , middlewares.Auth(), middlewares.RequiredRole("ADMIN STUDENT_AFFAIRS") , ClassHandler.CreateClassHandler)
+		ClassGroup.GET("/" , middlewares.Auth(), middlewares.RequiredRole("ADMIN STUDENT_AFFAIRS") , ClassHandler.GetAllClassesHandler)
+		ClassGroup.GET("/:id" , middlewares.Auth(), middlewares.RequiredRole("ADMIN") , ClassHandler.GetClassHandler)
+		ClassGroup.PUT("/:id" , middlewares.Auth(), middlewares.RequiredRole("ADMIN") , ClassHandler.UpdateClassHandler)
+	}
+
+
+	// TEACHER GROUP
+
+	TeachersGroup := apiGroup.Group("/teachers")
+	{
+		TeachersGroup.POST("/register" , middlewares.Auth(), middlewares.RequiredRole("ADMIN") , TeacherHandler.CreateTeacherHandler )
+	}
+
+	// FAMILY GROUP
+
+	FamilyGroup := apiGroup.Group("/family")
+	{
+		FamilyGroup.POST("/register" , middlewares.Auth(), middlewares.RequiredRole("ADMIN , CASHIER") , FamilyHandler.CreateFamily)
 	}
 
 }

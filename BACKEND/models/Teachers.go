@@ -3,7 +3,7 @@ package models
 import "time"
 
 type Teachers struct {
-    ID          uint   `gorm:"primaryKey" json:"id"`
+    ID          uint   `gorm:"primaryKey;autoIncrement" json:"id"`
     Name        string `gorm:"uniqueIndex;not null" json:"name"`
     PhoneNumber string `gorm:"uniqueIndex;not null" json:"phoneNumber"`
 

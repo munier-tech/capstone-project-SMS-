@@ -13,6 +13,7 @@ import (
 	"github.com/munier-tech/capstone-project/infra"
 	"github.com/munier-tech/capstone-project/models"
 	"github.com/munier-tech/capstone-project/repo"
+	"gorm.io/gorm"
 )
 
 type UserService struct {
@@ -71,18 +72,26 @@ func (svc UserService) CreateUser(data dtos.CreateUserDto) (*models.User, int, e
 func (svc UserService) GetAllUsers() (*[]models.User, int, error) {
 	slog.Info("fetching all users..")
 	users, err := svc.repo.GetAllUsersRepo()
-	if err != nil {
-		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
-	}
+	  if err != nil {
+        if errors.Is(err, gorm.ErrRecordNotFound) {
+            return nil, http.StatusNotFound, errors.New(constants.NotFoundError)
+        }
+
+        return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
+    }
 
 	return users, http.StatusOK, nil
 }
 
 func (svc UserService) GetOneUser(id int) (*models.User, int, error) {
 	user, err := svc.repo.GetOneUserRepo(id)
-	if err != nil {
-		return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
-	}
+	  if err != nil {
+        if errors.Is(err, gorm.ErrRecordNotFound) {
+            return nil, http.StatusNotFound, errors.New(constants.NotFoundError)
+        }
+
+        return nil, http.StatusInternalServerError, errors.New(constants.InternalServerError)
+    }
 
 	return user, http.StatusOK, nil
 }
